@@ -4,7 +4,7 @@
   var PUZZLES = window.TYPE_AND_GRID_PUZZLES || [];
   var STORAGE_KEY = "type_and_grid_demo_v1";
   var STARTING_HINTS = 3;
-  var BONUS_PER_HINT = 3;
+  var BONUS_PER_HINT = 8;
 
   var state = {
     theme: "pressAndLoom",
@@ -22,7 +22,8 @@
     feedbackTimer: null,
     toastTimer: null,
     timerHandle: null,
-    hasInteracted: false
+    hasInteracted: false,
+    invalidKeyTyped: false
   };
 
   var els = {
@@ -31,6 +32,8 @@
     themeToggleLabel: document.getElementById("themeToggleLabel"),
     racePreviewBtn: document.getElementById("racePreviewBtn"),
     menuStampBtn: document.getElementById("menuStampBtn"),
+    menuHelpBtn: document.getElementById("menuHelpBtn"),
+    wheelRuleCue: document.getElementById("wheelRuleCue"),
     stampTitle: document.getElementById("stampTitle"),
     stampNumber: document.getElementById("stampNumber"),
     timerClock: document.getElementById("timerClock"),
@@ -132,9 +135,8 @@
       if (parsed.theme === "pressAndLoom" || parsed.theme === "cobaltTamed") {
         state.theme = parsed.theme;
       }
-      if (typeof parsed.boardIdx === "number" && parsed.boardIdx >= 0 && parsed.boardIdx < PUZZLES.length) {
-        state.boardIdx = parsed.boardIdx;
-      }
+      // Always restore Daily #001 on page reload so visitors land on Today's Daily
+      state.boardIdx = 0;
       if (parsed.progressById && typeof parsed.progressById === "object") {
         state.progressById = parsed.progressById;
       }
@@ -177,7 +179,7 @@
   function applyTheme(themeName) {
     state.theme = themeName;
     document.documentElement.setAttribute("data-theme", themeName);
-    els.themeToggleLabel.textContent = themeName === "pressAndLoom" ? "PRESS & LOOM" : "COBALT TAMED";
+    els.themeToggleLabel.textContent = themeName === "pressAndLoom" ? "VERMILION PRESS" : "COBALT TAMED";
     var cards = document.querySelectorAll("[data-theme-choice]");
     for (var i = 0; i < cards.length; i++) {
       var c = cards[i];
@@ -264,7 +266,7 @@
     for (var i = 0; i < PUZZLES.length; i++) {
       if (getProgress(PUZZLES[i].id).completed) solvedCount++;
     }
-    els.streakNum.textContent = String(Math.max(1, solvedCount));
+    els.streakNum.textContent = String(solvedCount);
 
     els.metaLeft.textContent = b.title + " · " + b.difficulty;
     els.metaRight.textContent = "FOUND " + prog.found.length + "/" + b.words.length + " · +" + prog.bonus.length + " BONUS";
@@ -274,8 +276,21 @@
 
     var dots = els.bonusDots.querySelectorAll(".b-dot");
     var mod = prog.bonus.length % BONUS_PER_HINT;
+    var filledDots = Math.floor((mod / BONUS_PER_HINT) * dots.length);
     for (var d = 0; d < dots.length; d++) {
-      dots[d].classList.toggle("is-filled", d < mod);
+      dots[d].classList.toggle("is-filled", d < filledDots);
+    }
+    if (els.wheelRuleCue) {
+      var counts = {};
+      var repeats = [];
+      for (var wl = 0; wl < b.wheelLetters.length; wl++) {
+        var ch = b.wheelLetters[wl];
+        counts[ch] = (counts[ch] || 0) + 1;
+        if (counts[ch] === 2) repeats.push(ch);
+      }
+      els.wheelRuleCue.textContent = repeats.length
+        ? "Wheel letters can repeat (" + repeats.join(", ") + " appears twice — use each tile once per word)."
+        : "Use each letter tile on the wheel once per word.";
     }
   }
 
@@ -607,7 +622,7 @@
       return;
     }
     if (prog.hintsRemaining <= 0) {
-      triggerPreviewFeedback("NO HINTS · FIND 3 BONUS", "is-shake");
+      triggerPreviewFeedback("NO HINTS · FIND " + BONUS_PER_HINT + " BONUS", "is-shake");
       return;
     }
 
@@ -701,6 +716,9 @@
   }
 
   function restartCurrentBoard() {
+    if (!window.confirm("Restart this board? Your progress and timer for this board will reset.")) {
+      return;
+    }
     var b = currentBoard();
     state.progressById[b.id] = {
       found: [],
@@ -831,7 +849,11 @@
         els.posterSilhouette.appendChild(sq);
       }
     }
-    els.copyFeedback.textContent = "";
+    if (els.copyShareBtn) {
+      els.copyShareBtn.disabled = !prog.completed;
+      els.copyShareBtn.textContent = prog.completed ? "SHARE / COPY RACE CARD" : "SOLVE BOARD TO SHARE";
+    }
+    els.copyFeedback.textContent = prog.completed ? "" : "Finish all words on this board to unlock your spoiler-free Race Card.";
   }
 
   function buildShareText() {
@@ -860,7 +882,26 @@
   }
 
   function copyShareCard() {
+    var b = currentBoard();
+    var prog = getProgress(b.id);
+    if (!prog.completed) {
+      els.copyFeedback.textContent = "SOLVE THE BOARD FIRST TO SHARE YOUR RACE CARD";
+      return;
+    }
     var text = buildShareText();
+    if (navigator.share) {
+      navigator.share({ title: "Type & Grid Race Card", text: text }).then(function () {
+        els.copyFeedback.textContent = "SHARED SPOILER-FREE RACE CARD ✓";
+      }).catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        copyToClipboard(text);
+      });
+    } else {
+      copyToClipboard(text);
+    }
+  }
+
+  function copyToClipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
         els.copyFeedback.textContent = "COPIED SPOILER-FREE RACE CARD ✓";
@@ -976,8 +1017,9 @@
       if (ev.key === "Escape") {
         if (state.activeSheet) {
           closeSheet();
-        } else if (state.selectedNodeIndices.length) {
+        } else if (state.selectedNodeIndices.length || state.invalidKeyTyped) {
           state.selectedNodeIndices = [];
+          state.invalidKeyTyped = false;
           updateWheelActiveClasses();
         }
         return;
@@ -985,6 +1027,14 @@
       if (state.activeSheet) return;
 
       if (ev.key === "Enter") {
+        if (state.invalidKeyTyped) {
+          ev.preventDefault();
+          state.selectedNodeIndices = [];
+          state.invalidKeyTyped = false;
+          updateWheelActiveClasses();
+          triggerPreviewFeedback("LETTER NOT ON WHEEL", "is-shake");
+          return;
+        }
         if (state.selectedNodeIndices.length) {
           ev.preventDefault();
           submitSelection();
@@ -992,6 +1042,12 @@
         return;
       }
       if (ev.key === "Backspace") {
+        if (state.invalidKeyTyped) {
+          ev.preventDefault();
+          state.invalidKeyTyped = false;
+          renderPreview();
+          return;
+        }
         if (state.selectedNodeIndices.length) {
           ev.preventDefault();
           state.selectedNodeIndices.pop();
@@ -1001,18 +1057,26 @@
       }
       if (ev.key === " ") {
         ev.preventDefault();
+        state.invalidKeyTyped = false;
         shuffleWheel();
         return;
       }
       if (ev.key.length === 1 && ((ev.key >= "a" && ev.key <= "z") || (ev.key >= "A" && ev.key <= "Z"))) {
         var ch = ev.key.toUpperCase();
+        var matched = false;
+        var existsOnWheel = state.wheelOrder.indexOf(ch) !== -1;
         for (var i = 0; i < state.wheelOrder.length; i++) {
           if (state.wheelOrder[i] === ch && state.selectedNodeIndices.indexOf(i) === -1) {
             state.hasInteracted = true;
             state.selectedNodeIndices.push(i);
             updateWheelActiveClasses();
+            matched = true;
             break;
           }
+        }
+        if (!matched) {
+          state.invalidKeyTyped = true;
+          triggerPreviewFeedback(existsOnWheel ? ('NO MORE "' + ch + '" ON WHEEL') : ('"' + ch + '" NOT ON WHEEL'), "is-shake");
         }
       }
     });
@@ -1045,7 +1109,23 @@
     applyTheme(state.theme);
     state.wheelOrder = currentBoard().wheelLetters.split("");
 
+    function syncTopbarHeight() {
+      var tb = document.querySelector(".demo-topbar");
+      if (tb) {
+        document.documentElement.style.setProperty("--topbar-h", tb.offsetHeight + "px");
+      }
+    }
+    syncTopbarHeight();
+    window.addEventListener("resize", syncTopbarHeight);
     els.menuStampBtn.addEventListener("click", function () { openSheet("menu"); });
+    if (els.menuHelpBtn) {
+      els.menuHelpBtn.addEventListener("click", function () { openSheet("menu"); });
+    }
+    els.crosswordGrid.addEventListener("click", function () {
+      if (getProgress(currentBoard().id).completed) {
+        openSheet("result");
+      }
+    });
     els.bonusBtn.addEventListener("click", function () { openSheet("bonus"); });
     els.racePreviewBtn.addEventListener("click", function () { openSheet("result"); });
     els.hintBtn.addEventListener("click", useHint);

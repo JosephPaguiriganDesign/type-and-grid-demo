@@ -36,7 +36,7 @@
         <div class="demo-actions">
           <button type="button" class="demo-chip" id="themeToggleBtn" title="Switch Print Theme">
             <span class="theme-swatch" aria-hidden="true"></span>
-            <span id="themeToggleLabel">PRESS &amp; LOOM</span>
+            <span id="themeToggleLabel">VERMILION PRESS</span>
           </button>
           <button type="button" class="demo-chip demo-chip-accent" id="racePreviewBtn" title="Preview Race Friends share card">
             RACE CARD
@@ -54,11 +54,14 @@
       <!-- PAPER STAGE -->
       <section class="stage" id="stage">
         <div class="header-bar">
-          <button type="button" class="stamp-btn" id="menuStampBtn" aria-label="Open puzzle menu and print themes">
-            <span class="stamp-title" id="stampTitle">DAILY</span>
-            <span class="stamp-number" id="stampNumber">#001</span>
-            <span class="stamp-caret" aria-hidden="true">&#9662;</span>
-          </button>
+          <div class="header-left-group">
+            <button type="button" class="stamp-btn" id="menuStampBtn" aria-label="Open puzzle menu and print themes">
+              <span class="stamp-title" id="stampTitle">DAILY</span>
+              <span class="stamp-number" id="stampNumber">#001</span>
+              <span class="stamp-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <button type="button" class="menu-help-btn" id="menuHelpBtn" aria-label="Menu, boards, themes, and how to play">MENU &middot; ?</button>
+          </div>
 
           <div class="header-right">
             <div class="timer-readout" aria-live="off">
@@ -69,7 +72,7 @@
               <svg class="flame-icon" viewBox="0 0 15 17" width="14" height="16" aria-hidden="true">
                 <path d="M8.3 0.5C8.5 3.4 6.2 4.9 6.2 7.2C6.2 8.2 6.8 8.9 7.6 8.9C8.6 8.9 9.4 7.7 9.4 6.2C11.9 7.8 13.5 10.1 13.5 12.2C13.5 14.9 10.9 16.5 7.5 16.5C4.1 16.5 1.5 14.7 1.5 11.7C1.5 8.8 3.6 6.4 5.2 4.6C6.4 3.2 7.4 2 8.3 0.5Z" fill="#FF3B1F" stroke="#111113" stroke-width="1.2" stroke-linejoin="round" />
               </svg>
-              <span class="streak-num" id="streakNum">1</span>
+              <span class="streak-num" id="streakNum">0</span>
             </div>
           </div>
         </div>
@@ -78,6 +81,7 @@
           <span class="meta-left" id="metaLeft">PARTNER &middot; TRICKY</span>
           <span class="meta-right" id="metaRight">FOUND 0/7 &middot; +0 BONUS</span>
         </div>
+        <div class="wheel-rule-cue" id="wheelRuleCue">Wheel letters can repeat &mdash; use each tile once per word.</div>
 
         <div class="grid-viewport" id="gridViewport">
           <div class="crossword-grid" id="crosswordGrid" role="grid" aria-label="Crossword grid"></div>
@@ -150,7 +154,7 @@
               <div class="theme-grid">
                 <button type="button" class="theme-card" data-theme-choice="pressAndLoom">
                   <span class="theme-card-bar theme-bar-vermilion"></span>
-                  <span class="theme-card-name">PRESS &amp; LOOM</span>
+                  <span class="theme-card-name">VERMILION PRESS</span>
                   <span class="theme-card-meta">Vermilion &middot; 2pt stroke</span>
                 </button>
                 <button type="button" class="theme-card" data-theme-choice="cobaltTamed">
@@ -166,7 +170,8 @@
               <ol class="howto-list">
                 <li>Swipe the wheel&mdash;or tap letters, then tap the bar&mdash;to spell words. Keyboard typing works too.</li>
                 <li>Drag back to undo a letter. Tap any grid cell to highlight its word.</li>
-                <li>Every 3 bonus words earn +1 hint. Hints reveal one letter.</li>
+                <li>Wheel letters can repeat (for example, two R tiles on the wheel can both be used in RARE or TERRA).</li>
+                <li>Every 8 bonus words earn +1 hint. Hints reveal one letter.</li>
               </ol>
             </div>
 
@@ -184,8 +189,8 @@
             <button type="button" class="sheet-close" data-close-sheet>CLOSE</button>
           </div>
           <div class="sheet-body">
-            <p class="sheet-copy">Extra real words not on the grid count as bonus. Every 3 bonus words earn +1 hint.</p>
-            <div class="bonus-progress-box" id="bonusProgressBox">0 / 3 TO NEXT +1 HINT</div>
+            <p class="sheet-copy">Extra real words not on the grid count as bonus. Every 8 bonus words earn +1 hint.</p>
+            <div class="bonus-progress-box" id="bonusProgressBox">0 / 8 TO NEXT +1 HINT</div>
             <div class="bonus-word-chips" id="bonusWordChips"></div>
           </div>
         </div>
